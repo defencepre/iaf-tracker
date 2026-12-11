@@ -1,7 +1,9 @@
-// IAF Tracker - Offline-first Service Worker (v4)
-const CACHE = 'iaf-tracker-v4';
-const LOCAL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
+// IAF Tracker - Offline-first Service Worker (v6.0)
+const CACHE = 'iaf-tracker-v6.0';
+const LOCAL = ['./', './index.html', './style.css?v=6.0', './app.js?v=6.0', './admin.js?v=6.0', './manifest.json', './icon-192.png', './icon-512.png'];
 const REMOTE = ['https://cdn.tailwindcss.com'];
+// Live data / AI calls must never be served from cache
+const NETWORK_ONLY = ['supabase.co', 'generativelanguage.googleapis.com'];
 
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
@@ -33,6 +35,8 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
+  if (!/^https?:$/.test(url.protocol)) return;
+  if (NETWORK_ONLY.some(h => url.hostname === h || url.hostname.endsWith('.' + h))) return;
 
   // Page (HTML): pehle internet se fresh lo (4 sec), na mile to offline copy
   if (req.mode === 'navigate') {
@@ -43,13 +47,13 @@ self.addEventListener('fetch', e => {
         if (res && res.ok) cache.put(req, res.clone());
         return res;
       } catch (err) {
-        return (await cache.match(req)) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+        return (await cache.match(req, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
       }
     })());
     return;
   }
 
-  // Baaki files (icons, tailwind, fonts): cache-first + background update
+  // Baaki files (app.js, style.css, icons, tailwind, fonts): cache-first + background update
   e.respondWith(
     caches.open(CACHE).then(async cache => {
       const cached = await cache.match(req);
