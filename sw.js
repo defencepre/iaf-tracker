@@ -1,6 +1,6 @@
-// IAF Tracker - Offline-first Service Worker (v6.0)
-const CACHE = 'iaf-tracker-v6.0';
-const LOCAL = ['./', './index.html', './style.css?v=6.0', './app.js?v=6.0', './admin.js?v=6.0', './manifest.json', './icon-192.png', './icon-512.png'];
+// IAF Tracker - Offline-first Service Worker (v6.1)
+const CACHE = 'iaf-tracker-v6.1';
+const LOCAL = ['./', './index.html', './style.css?v=6.1', './app.js?v=6.1', './admin.js?v=6.1', './manifest.json', './icon-192.png', './icon-512.png'];
 const REMOTE = ['https://cdn.tailwindcss.com'];
 // Live data / AI calls must never be served from cache
 const NETWORK_ONLY = ['supabase.co', 'generativelanguage.googleapis.com'];

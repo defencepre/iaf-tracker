@@ -1,5 +1,5 @@
 /* ==========================================
-   DEFENSE TRACKER v6.0 — new sections
+   DEFENSE TRACKER v6.1 — new sections
    Dashboard · Exam Tracker · Recruitment · Study Progress · Library
    Calendar · Weekly Analytics · Notification Centre · Settings · Gemini AI · About
    Uses the SAME study data (localStorage "defenseTrackerPro") through window.DT_CORE.
@@ -682,13 +682,13 @@
   }
   function pageGemini() {
     const key = getKey();
-    return '<section class="card p-4 mb-4">' + head('🤖', 'Gemini AI', 'Doubts, study plan, quiz, progress analysis — aur app commands (theme, compact, check-in, chapter add).', chat.length ? '<button data-act="chat-clear" class="resource-btn">New chat</button>' : '') +
+    return '<section class="card p-4 mb-4">' + head('🤖', 'Gemini AI', 'Doubts, study plan, quiz, progress analysis, PPT (.pptx), AI image, Canvas — aur app commands (theme, compact, check-in, chapter add).', chat.length ? '<button data-act="chat-clear" class="resource-btn">New chat</button>' : '') +
       (key ? '' : '<div class="hint-box">🔑 Settings me apni free Gemini API key save karo. Bina key ke sirf app commands chalenge (jaise “theme army”, “compact on”, “dashboard kholo”, “check-in”). <button data-act="go" data-v="settings" class="underline font-bold">Settings →</button></div>') +
-      '<div id="chat-log" class="chat-log">' + (chat.length ? chat.map((m, i) => '<div class="bubble ' + (m.role === 'user' ? 'me' : 'ai') + (m.err ? ' err' : '') + '">' + (m.role === 'user' ? esc(m.text) : md(m.text)) +
-        (m.role !== 'user' && !m.err && m.text.length > 200 ? '<div class="mt-2"><button data-act="chat-pdf" data-i="' + i + '" class="text-[11px] underline font-bold">📄 Notes PDF / Print</button> <button data-act="chat-copy" data-i="' + i + '" class="text-[11px] underline font-bold ml-2">Copy</button></div>' : '') + '</div>').join('')
-        : '<p class="text-xs text-slate-500 text-center py-6">Jai Hind! Kuch bhi poochho 👇</p>') + (chatBusy ? '<div class="bubble ai typing">Soch raha hoon…</div>' : '') + '</div>' +
-      '<div class="flex gap-2 overflow-x-auto no-scrollbar py-2">' + QUICK.map(q => '<button data-act="chat-quick" data-v="' + esc(q) + '" class="chip off text-xs">' + esc(q) + '</button>').join('') + '</div>' +
-      '<form id="chat-form" class="flex gap-2 items-end"><textarea id="chat-in" rows="2" class="inp flex-1" placeholder="Apna sawaal likho…"></textarea><button type="submit" class="btn-navy rounded-xl px-4 py-3 text-sm font-bold"' + (chatBusy ? ' disabled' : '') + '>Send</button></form></section>';
+      '<div id="chat-log" class="chat-log">' + (chat.length ? chat.map((m, i) => '<div class="bubble ' + (m.role === 'user' ? 'me' : 'ai') + (m.err ? ' err' : '') + '"' + (m.art ? ' style="width:88%;min-width:0"' : '') + '>' + (m.role === 'user' ? esc(m.text) : md(m.text)) + (m.art ? artHtml(m, i) : '') +
+        (m.role !== 'user' && !m.err && !m.art && m.text.length > 200 ? '<div class="mt-2"><button data-act="chat-pdf" data-i="' + i + '" class="text-[11px] underline font-bold">📄 Notes PDF / Print</button> <button data-act="chat-copy" data-i="' + i + '" class="text-[11px] underline font-bold ml-2">Copy</button></div>' : '') + '</div>').join('')
+        : '<p class="text-xs text-slate-500 text-center py-6">Jai Hind! Kuch bhi poochho 👇</p>') + (chatBusy ? '<div class="bubble ai typing">' + esc(busyLabel || 'Soch raha hoon…') + '</div>' : '') + '</div>' +
+      '<div class="flex gap-2 overflow-x-auto no-scrollbar py-2 gem-studio">' + STUDIO.map(s => '<button data-act="chat-studio" data-v="' + s.v + '" class="chip on text-xs">' + esc(s.label) + '</button>').join('') + QUICK.map(q => '<button data-act="chat-quick" data-v="' + esc(q) + '" class="chip off text-xs">' + esc(q) + '</button>').join('') + '</div>' +
+      '<form id="chat-form" class="flex gap-2 items-end"><textarea id="chat-in" rows="2" class="inp flex-1" placeholder="Apna sawaal likho… (jaise “PPT bana do: Indian Air Force history”)"></textarea><button type="submit" class="btn-navy rounded-xl px-4 py-3 text-sm font-bold"' + (chatBusy ? ' disabled' : '') + '>Send</button></form></section>';
   }
   function geminiContext() {
     const o = overall();
@@ -711,6 +711,7 @@
       lines.push('- ' + i.recruitmentName + ' [' + recStatus(i).l + ']: notification ' + (i.notificationReleased ? 'released ' + fmtDate(i.releaseDate) : 'not released' + (i.expectedNotificationDate ? ' (planned ' + fmtDate(i.expectedNotificationDate) + ')' : '')) +
         '; apply ' + fmtDate(i.applicationOpen) + ' to ' + fmtDate(i.applicationClose) + '; admit card ' + fmtDate(i.admitCardDate) + '; exam ' + fmtDate(i.examDate) + (i.examEndDate ? ' to ' + fmtDate(i.examEndDate) : '') + '; result ' + (i.resultDeclared && !i.resultDate ? 'declared' : fmtDate(i.resultDate)) + (i.tentative ? ' (tentative)' : '') + '. Source: ' + i.sourceUrl + (i.note ? '. Note: ' + i.note : ''));
     });
+    lines.push('', 'STUDIO: this app itself builds PowerPoint (.pptx) decks, AI images and interactive HTML Canvas pages when the user writes e.g. "PPT bana do: <topic>", "image banao: <idea>" or "canvas bana do: <topic>". If they ask how, tell them to use those words or the 📊 PPT / 🎨 AI Image / 🖥️ Canvas chips.');
     lines.push('', 'APP ACTIONS: if the user asks you to change the app, append exactly one fenced block at the end of your reply:',
       '```action', '{"type":"set_theme","theme":"airforce|navy|army|ganga|ashoka|tiranga|amarjyoti"}', '```',
       'Other action types: {"type":"compact","on":true|false}, {"type":"navigate","page":"' + PAGES.map(p => p.id).join('|') + '"}, {"type":"checkin"}, {"type":"add_chapter","exam":"<existing exam>","subject":"<existing subject>","title":"<chapter>"}. Only use an action when the user clearly asks for it.');
@@ -751,6 +752,8 @@
     if (off && (!key || text.length < 40)) { chat.push({role: 'model', text: off}); saveChat(); render(true); scrollChat(); return; }
     if (!key) { chat.push({role: 'model', text: '🔑 Gemini API key save nahi hai. **Settings → Gemini AI** me apni free key daalo (aistudio.google.com/apikey). Tab tak main app commands chala sakta hoon: “theme army”, “compact on”, “calendar kholo”, “check-in”.', err: true}); saveChat(); render(true); scrollChat(); return; }
     if (!navigator.onLine) { chat.push({role: 'model', text: '📴 Internet nahi hai. Gemini ke liye online hona zaroori hai.', err: true}); saveChat(); render(true); scrollChat(); return; }
+    const kind = studioIntent(text);
+    if (kind) return runStudio(kind, text);
     chatBusy = true; render(true); scrollChat();
     try {
       const contents = chat.filter(m => !m.err).slice(-12).map(m => ({role: m.role === 'user' ? 'user' : 'model', parts: [{text: m.text}]}));
@@ -791,6 +794,269 @@
     w.document.write('<!DOCTYPE html><html><head><meta charset="utf-8"><title>Defense Tracker Notes</title><style>body{font-family:Inter,Arial,sans-serif;max-width:760px;margin:24px auto;padding:0 18px;color:#17243b;line-height:1.55}h1{font-size:20px;color:#09265c;border-bottom:4px solid;border-image:linear-gradient(90deg,#ff9933 33%,#fff 33% 66%,#138808 66%) 1;padding-bottom:6px}h4{margin:14px 0 4px;color:#09265c}li{margin:2px 0 2px 18px}pre{background:#f1f5f9;padding:8px;white-space:pre-wrap}footer{margin-top:24px;font-size:11px;color:#64748b}</style></head><body><h1>🇮🇳 Defense Tracker — Study Notes</h1><div>' + md(text) + '</div><footer>Generated with Gemini AI · ' + esc(fmtDay(CORE.todayKey())) + ' · Jai Hind</footer><script>window.onload=function(){window.print()}<\/script></body></html>');
     w.document.close();
   }
+
+  // ---- Gemini Studio (v6.1): PPT (.pptx) · AI Image · Canvas — all with HER OWN key from localStorage
+  const GAPI = 'https://generativelanguage.googleapis.com/v1beta/models/';
+  const PPTX_CDN = 'https://cdn.jsdelivr.net/npm/pptxgenjs@4.0.1/dist/pptxgen.bundle.js';
+  // Gemini image models that answer generateContent with inline image data (cheapest first). Dec 2026: none of them
+  // has a free tier — a free key gets 429/403 "limit: 0" — so that case gets a clear message instead of a crash.
+  const IMG_MODELS = ['gemini-3.1-flash-lite-image', 'gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-2.5-flash-image'];
+  let imgModelOk = '';
+  const artMem = {}; // image data URLs live only in memory (too big for sessionStorage)
+  let busyLabel = '';
+  const STUDIO = [
+    {v: 'ppt', label: '📊 PPT banao', fill: 'PPT bana do: '},
+    {v: 'image', label: '🎨 AI Image', fill: 'Image banao: '},
+    {v: 'canvas', label: '🖥️ Canvas', fill: 'Canvas bana do (interactive quiz / flashcards / notes): '}
+  ];
+  function studioIntent(q) {
+    const s = q.toLowerCase().trim();
+    if (/^\/?canvas\b/.test(s) || /\bcanvas\b|कैनवास|\bflash\s?cards?\b|\binteractive\s+(quiz|notes|page|diagram)|\bhtml\s+(page|bana|me|mein)|\bmini\s+(app|page)\b/.test(s)) return 'canvas';
+    if (/^\/?(ppt|pptx|slides?)\b/.test(s) || /\b(ppt|pptx|powerpoint|power\s+point|presentation|slide\s*deck)\b|पीपीटी|प्रेजेंटेशन|स्लाइड/.test(s) || /\bslides?\b.*\b(bana|banao|banado|bana\s+do|create|make|generate)\b/.test(s)) return 'ppt';
+    if (/^\/?(image|img|photo|picture|poster)\b/.test(s)) return 'image';
+    if (/\b(image|img|photo|picture|pic|poster|wallpaper|tasveer|tasvir|chitra|drawing|illustration)\b|इमेज|फोटो|तस्वीर|चित्र|पोस्टर/.test(s) && /\b(bana\w*|generate|create|draw|make|design|chahiye)\b|बना/.test(s)) return 'image';
+    return '';
+  }
+  function themeColors() {
+    const cs = getComputedStyle(document.documentElement);
+    const th = THEMES.find(t => t.id === (X.settings.theme || 'tiranga')) || THEMES.find(t => t.id === 'tiranga');
+    const g = (n, f) => { const v = cs.getPropertyValue(n).trim(); return /^#[0-9a-f]{6}$/i.test(v) ? v.toUpperCase() : f; };
+    const tir = !X.settings.theme || X.settings.theme === 'tiranga';
+    return {tiranga: tir, name: th.name, dark: g('--t-dark', '#09265C'), primary: g('--t-primary', tir ? '#13306B' : th.c1), accent: g('--t-accent', tir ? '#FF8A24' : th.c2), green: '#16852C', ink: '#17243B', paper: '#FFF8EB'};
+  }
+  async function gemCall(model, body) {
+    const res = await fetch(GAPI + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(getKey()), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || data.error) { const e = new Error((data.error && data.error.message) || ('HTTP ' + res.status)); e.status = res.status || (data.error && data.error.code) || 0; e.gstatus = (data.error && data.error.status) || ''; throw e; }
+    return data;
+  }
+  const partsOf = d => { const c = d && d.candidates && d.candidates[0]; return c && c.content && Array.isArray(c.content.parts) ? c.content.parts : []; };
+  const textOf = d => partsOf(d).map(p => p.text || '').join('').trim();
+  function parseJsonLoose(t) {
+    t = String(t || '').trim();
+    const f = t.match(/```(?:json)?\s*([\s\S]*?)```/i); if (f) t = f[1].trim();
+    try { return JSON.parse(t); } catch (e) { /* fall through */ }
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    if (a >= 0 && b > a) { try { return JSON.parse(t.slice(a, b + 1)); } catch (e) { /* ignore */ } }
+    return null;
+  }
+  const clip = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+  function normDeck(j, topic) {
+    if (!j || typeof j !== 'object') return null;
+    const raw = Array.isArray(j.slides) ? j.slides : [];
+    const slides = raw.slice(0, 14).map(s => ({
+      title: clip(s && (s.title || s.heading), 90) || 'Slide',
+      bullets: (Array.isArray(s && (s.bullets || s.points)) ? (s.bullets || s.points) : []).map(b => clip(b, 180)).filter(Boolean).slice(0, 7),
+      notes: clip(s && s.notes, 600)
+    })).filter(s => s.title || s.bullets.length);
+    if (!slides.length) return null;
+    return {title: clip(j.title, 90) || clip(topic, 90) || 'Presentation', subtitle: clip(j.subtitle, 140), slides};
+  }
+  function studioErr(e, what) {
+    const m = String((e && e.message) || e || ''); const st = (e && e.status) || 0;
+    if (st === 429 || /quota|RESOURCE_EXHAUSTED|rate limit/i.test(m)) {
+      if (what === 'image') return '🎨 **Image nahi ban paayi.** Aapki Gemini key ke free tier me image generation allowed nahi hai (Google ne saare image models sirf billing-enabled / paid keys ke liye rakhe hain), ya aaj ki limit khatam ho gayi.\n\n*English:* Image generation is not available on free-tier Gemini keys (or the quota is used up). Enable billing for this key in Google AI Studio to use it.\n\nTab tak **🖥️ Canvas** se diagram / flashcards bana sakte ho — wo free key par chalta hai.';
+      return '⏳ Gemini ki limit abhi poori ho gayi (quota / rate limit). 1 minute baad dobara try karo.\n\n*English:* Quota or rate limit reached — try again in a minute.';
+    }
+    if (st === 403 || /PERMISSION_DENIED|billing|not available|not supported in your|free tier/i.test(m)) {
+      if (what === 'image') return '🎨 **Image nahi ban paayi.** Is key par Gemini image model allowed nahi hai — free keys par image generation band hai, billing enable karni padti hai (aistudio.google.com).\n\n*English:* This key can\'t use Gemini image models — they need a billing-enabled (paid) key.\n\nDetail: ' + m;
+      return '🔒 Is key ko permission nahi mili: ' + m;
+    }
+    if (st === 400 && /API key not valid|API_KEY_INVALID/i.test(m)) return '🔑 Gemini key galat hai. Settings → Gemini AI me sahi key save karo.\n\n*English:* Your Gemini API key is invalid.';
+    if (/Failed to fetch|NetworkError|load failed/i.test(m)) return '📴 Network error — internet check karo aur dobara bhejo.\n\n*English:* Network error, please check your connection.';
+    return '⚠️ Gemini error: ' + m;
+  }
+  const textModel = () => X.settings.geminiModel || 'gemini-2.5-flash';
+
+  async function makePpt(q) {
+    const c = themeColors();
+    const d = await gemCall(textModel(), {
+      contents: [{role: 'user', parts: [{text: 'Create a presentation for an Indian defence-exam aspirant (NDA/AFCAT/IAF/CDS/SSC) on this request: "' + q + '".\n' +
+        'Return ONLY JSON, no markdown: {"title":"…","subtitle":"…","slides":[{"title":"…","bullets":["…"],"notes":"…"}]}.\n' +
+        'Rules: 6 to 10 content slides (the title slide is separate), 3 to 6 short bullets each (max ~15 words), exam-focused facts, last slide = quick revision / key takeaways. ' +
+        'Language: same as the request (Hinglish if the request is Hinglish). Never invent recruitment dates. notes = 1-2 lines of speaker notes.'}]}],
+      generationConfig: {temperature: 0.6, maxOutputTokens: 8192, responseMimeType: 'application/json'}
+    });
+    const deck = normDeck(parseJsonLoose(textOf(d)), q.replace(/\b(ppt|pptx|presentation|slides?|bana\s*do|banao|bana|create|make|on|par|pe)\b/gi, ' '));
+    if (!deck) throw new Error('Slides ka JSON samajh nahi aaya — dobara try karo');
+    deck.theme = {dark: c.dark, primary: c.primary, accent: c.accent, tiranga: c.tiranga, name: c.name};
+    return deck;
+  }
+  let pptxLib = null;
+  function loadPptx() {
+    if (window.PptxGenJS) return Promise.resolve(window.PptxGenJS);
+    if (pptxLib) return pptxLib;
+    pptxLib = new Promise((ok, bad) => {
+      const s = document.createElement('script'); s.src = PPTX_CDN; s.async = true; s.crossOrigin = 'anonymous';
+      s.onload = () => window.PptxGenJS ? ok(window.PptxGenJS) : bad(new Error('PptxGenJS load nahi hua'));
+      s.onerror = () => { pptxLib = null; s.remove(); bad(new Error('PPT library load nahi hui (internet check karo)')); };
+      document.head.appendChild(s);
+    });
+    return pptxLib;
+  }
+  const hx = v => String(v || '').replace('#', '').toUpperCase();
+  async function buildPptx(deck) {
+    const P = await loadPptx();
+    const t = deck.theme || themeColors();
+    const pptx = new P(); pptx.layout = 'LAYOUT_WIDE'; pptx.author = 'Defense Tracker · Gemini AI'; pptx.title = deck.title; pptx.company = 'NDA Wallah';
+    const W = 13.333, H = 7.5, font = 'Calibri';
+    const strip = s => {
+      if (t.tiranga) { s.addShape('rect', {x: 0, y: H - 0.12, w: W / 3, h: 0.12, fill: {color: 'FF9933'}, line: {color: 'FF9933'}}); s.addShape('rect', {x: W / 3, y: H - 0.12, w: W / 3, h: 0.12, fill: {color: 'FFFFFF'}, line: {color: 'FFFFFF'}}); s.addShape('rect', {x: 2 * W / 3, y: H - 0.12, w: W / 3, h: 0.12, fill: {color: '138808'}, line: {color: '138808'}}); }
+      else s.addShape('rect', {x: 0, y: H - 0.12, w: W, h: 0.12, fill: {color: hx(t.accent)}, line: {color: hx(t.accent)}});
+    };
+    const s0 = pptx.addSlide(); s0.background = {color: hx(t.dark)};
+    s0.addShape('rect', {x: 0, y: 0, w: 0.25, h: H, fill: {color: hx(t.accent)}, line: {color: hx(t.accent)}});
+    s0.addText('DEFENSE TRACKER · JAI HIND', {x: 0.8, y: 1.2, w: 11.5, h: 0.4, fontFace: font, fontSize: 14, bold: true, color: hx(t.accent), charSpacing: 4});
+    s0.addText(deck.title, {x: 0.8, y: 1.9, w: 11.7, h: 2.2, fontFace: font, fontSize: 40, bold: true, color: 'FFFFFF', valign: 'top', fit: 'shrink'});
+    if (deck.subtitle) s0.addText(deck.subtitle, {x: 0.8, y: 4.3, w: 11.5, h: 1, fontFace: font, fontSize: 18, color: 'E2E8F0', valign: 'top'});
+    s0.addText('Generated with Gemini AI · ' + fmtDay(CORE.todayKey()), {x: 0.8, y: 6.5, w: 11.5, h: 0.4, fontFace: font, fontSize: 11, color: 'CBD5E1'});
+    strip(s0);
+    deck.slides.forEach((sl, i) => {
+      const s = pptx.addSlide(); s.background = {color: 'FFFFFF'};
+      s.addShape('rect', {x: 0, y: 0, w: W, h: 1.15, fill: {color: hx(t.dark)}, line: {color: hx(t.dark)}});
+      s.addShape('rect', {x: 0, y: 1.15, w: W, h: 0.07, fill: {color: hx(t.accent)}, line: {color: hx(t.accent)}});
+      s.addText(sl.title, {x: 0.6, y: 0.15, w: 11.4, h: 0.85, fontFace: font, fontSize: 28, bold: true, color: 'FFFFFF', valign: 'middle', fit: 'shrink'});
+      s.addText(String(i + 1), {x: 12.1, y: 0.3, w: 0.8, h: 0.55, fontFace: font, fontSize: 16, bold: true, color: hx(t.dark), align: 'center', valign: 'middle', fill: {color: hx(t.accent)}});
+      if (sl.bullets.length) s.addText(sl.bullets.map(b => ({text: b, options: {bullet: {code: '25A0'}, breakLine: true, paraSpaceAfter: 10}})), {x: 0.7, y: 1.6, w: 11.9, h: 5.1, fontFace: font, fontSize: 20, color: '17243B', valign: 'top', fit: 'shrink'});
+      s.addText('Defense Tracker · ' + deck.title, {x: 0.6, y: 6.95, w: 9, h: 0.3, fontFace: font, fontSize: 10, color: '64748B'});
+      if (sl.notes) s.addNotes(sl.notes);
+      strip(s);
+    });
+    return pptx.write({outputType: 'blob'});
+  }
+  function saveBlob(blob, name) {
+    const u = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  const fileSafe = s => (String(s || 'file').replace(/[^\w\u0900-\u097F\- ]+/g, '').trim().replace(/\s+/g, '-').slice(0, 60) || 'file');
+  async function downloadPpt(deck) {
+    toast('📊 .pptx ban rahi hai…');
+    try { const b = await buildPptx(deck); saveBlob(b, fileSafe(deck.title) + '.pptx'); toast('✅ ' + fileSafe(deck.title) + '.pptx download'); return true; }
+    catch (e) { console.warn(e); toast('⚠️ ' + (e.message || e)); return false; }
+  }
+
+  async function makeImage(q) {
+    const prompt = q.replace(/^\/?(image|img)\s*[:\-]?\s*/i, '').trim() || q;
+    const body = {contents: [{role: 'user', parts: [{text: 'Generate an image: ' + prompt + '\n(Context: study / motivation visual for an Indian defence-exam aspirant. No text unless asked.)'}]}], generationConfig: {responseModalities: ['TEXT', 'IMAGE']}};
+    const list = imgModelOk ? [imgModelOk] : IMG_MODELS; let last = null;
+    for (const m of list) {
+      try {
+        const d = await gemCall(m, body);
+        const p = partsOf(d).find(x => (x.inlineData || x.inline_data) && (x.inlineData || x.inline_data).data);
+        if (!p) { const c = d.candidates && d.candidates[0]; const tx = textOf(d); throw Object.assign(new Error(tx ? 'Image ki jagah text aaya: ' + tx.slice(0, 200) : 'Image nahi aayi' + (c && c.finishReason ? ' (' + c.finishReason + ')' : '')), {status: 200}); }
+        const inl = p.inlineData || p.inline_data; imgModelOk = m;
+        return {url: 'data:' + (inl.mimeType || inl.mime_type || 'image/png') + ';base64,' + inl.data, mime: inl.mimeType || inl.mime_type || 'image/png', model: m, prompt, caption: textOf(d)};
+      } catch (e) {
+        last = e;
+        // model missing / renamed → try the next one; anything else (quota, billing, bad key) is final
+        if (!(e.status === 404 || /not found|is not supported for generateContent|NOT_FOUND|unknown model/i.test(e.message))) throw e;
+      }
+    }
+    throw last || new Error('Koi image model available nahi');
+  }
+
+  function canvasDoc(html, title) {
+    let h = String(html || '').trim();
+    const f = h.match(/```(?:html)?\s*([\s\S]*?)```/i); if (f) h = f[1].trim();
+    const i = h.search(/<!doctype html|<html/i); if (i > 0) h = h.slice(i);
+    if (!/<html[\s>]/i.test(h)) h = '<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title || 'Canvas') + '</title></head><body>' + h + '</body></html>';
+    return h;
+  }
+  // CSP inside the sandboxed frame: no network at all (no CDN, no tracking, no data leaving the page)
+  const CANVAS_CSP = '<meta http-equiv="Content-Security-Policy" content="default-src \'none\'; script-src \'unsafe-inline\'; style-src \'unsafe-inline\'; img-src data: blob:; font-src data:; media-src data: blob:">';
+  const frameDoc = h => /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + CANVAS_CSP) : CANVAS_CSP + h;
+  async function makeCanvas(q) {
+    const c = themeColors();
+    const d = await gemCall(textModel(), {
+      contents: [{role: 'user', parts: [{text: 'Build a single self-contained HTML page (one file: inline <style> and inline <script> only) for this request from an Indian defence-exam aspirant: "' + q + '".\n' +
+        'It can be study notes, an interactive quiz with score, flashcards that flip, a timeline, or a diagram made with HTML/CSS/inline SVG — pick what fits.\n' +
+        'Rules: NO external resources at all (no CDN, no fonts, no images from URLs, no fetch); do NOT use alert/confirm/prompt or localStorage; mobile-first, readable at 360px wide; ' +
+        'colours: dark ' + c.dark + ', primary ' + c.primary + ', accent ' + c.accent + ' on a light background; system-ui font. Content language: same as the request (Hinglish if Hinglish). Facts must be accurate and exam-focused.\n' +
+        'Return ONLY the full HTML document starting with <!DOCTYPE html>.'}]}],
+      generationConfig: {temperature: 0.7, maxOutputTokens: 16384}
+    });
+    const raw = textOf(d); if (!raw) throw new Error('Khali jawab aaya');
+    const title = clip(q.replace(/\b(canvas|bana\s*do|banao|bana|create|make)\b/gi, ' ').replace(/[:\-]+/g, ' '), 60) || 'Canvas';
+    return {html: canvasDoc(raw, title), title};
+  }
+
+  async function runStudio(kind, text) {
+    busyLabel = kind === 'ppt' ? '📊 Slides bana raha hoon…' : kind === 'image' ? '🎨 Image bana raha hoon…' : '🖥️ Canvas bana raha hoon…';
+    chatBusy = true; render(true); scrollChat();
+    let autoDeck = null;
+    try {
+      if (kind === 'ppt') {
+        const deck = await makePpt(text);
+        chat.push({role: 'model', text: '📊 **' + deck.title + '** — ' + (deck.slides.length + 1) + ' slides ready (' + deck.theme.name + ' theme). .pptx download ho rahi hai; neeche preview hai.', art: {type: 'ppt', deck}});
+        autoDeck = deck;
+      } else if (kind === 'image') {
+        const r = await makeImage(text); const id = 'img' + Date.now().toString(36);
+        artMem[id] = r.url;
+        chat.push({role: 'model', text: '🎨 Image ready' + (r.caption ? ' — ' + clip(r.caption, 200).replace(/[.!\s]+$/, '') : '') + '.', art: {type: 'img', id, prompt: clip(r.prompt, 200), mime: r.mime, model: r.model}});
+      } else {
+        const r = await makeCanvas(text);
+        chat.push({role: 'model', text: '🖥️ **Canvas: ' + r.title + '** — neeche live preview. Full screen, .html download ya code copy kar sakte ho.', art: {type: 'html', html: r.html, title: r.title}});
+      }
+    } catch (e) {
+      console.warn('Gemini studio', e);
+      chat.push({role: 'model', text: studioErr(e, kind), err: true});
+    } finally {
+      chatBusy = false; busyLabel = ''; saveChat();
+      if (currentPage() === 'gemini') { render(true); scrollChat(); }
+    }
+    if (autoDeck) downloadPpt(autoDeck);
+  }
+
+  function artHtml(m, i) {
+    const a = m.art; if (!a) return '';
+    const btn = (act, label) => '<button data-act="' + act + '" data-i="' + i + '" class="resource-btn text-[11px]">' + label + '</button>';
+    if (a.type === 'ppt' && a.deck) {
+      const t = a.deck.theme || themeColors();
+      const card = (inner, bg) => '<div class="art-slide" style="flex:0 0 auto;width:230px;aspect-ratio:16/9;border-radius:10px;overflow:hidden;position:relative;background:' + bg + ';box-shadow:0 2px 8px rgba(0,0,0,.15);border:1px solid rgba(0,0,0,.08);font-family:inherit;text-align:left">' + inner +
+        '<div style="position:absolute;left:0;right:0;bottom:0;height:4px;background:' + (t.tiranga ? 'linear-gradient(90deg,#ff9933 33%,#fff 33% 66%,#138808 66%)' : esc(t.accent)) + '"></div></div>';
+      const slides = [card('<div style="position:absolute;left:0;top:0;bottom:0;width:5px;background:' + esc(t.accent) + '"></div><div style="padding:12px 12px 12px 16px;color:#fff"><div style="font-size:7px;letter-spacing:.15em;font-weight:800;color:' + esc(t.accent) + '">DEFENSE TRACKER · JAI HIND</div><div style="font-size:14px;font-weight:900;line-height:1.2;margin-top:6px">' + esc(a.deck.title) + '</div><div style="font-size:9px;opacity:.8;margin-top:4px">' + esc(a.deck.subtitle) + '</div></div>', esc(t.dark))]
+        .concat(a.deck.slides.map((s, k) => card('<div style="background:' + esc(t.dark) + ';color:#fff;font-size:10px;font-weight:800;padding:6px 8px;border-bottom:2px solid ' + esc(t.accent) + ';white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + (k + 1) + '. ' + esc(s.title) + '</div><ul style="margin:5px 8px;padding-left:12px;font-size:8.5px;line-height:1.35;color:#17243b">' + s.bullets.slice(0, 5).map(b => '<li style="list-style:square">' + esc(b) + '</li>').join('') + '</ul>', '#fff')));
+      return '<div class="art-ppt mt-2"><div class="flex gap-2 overflow-x-auto pb-2" style="max-width:100%">' + slides.join('') + '</div><div class="flex flex-wrap gap-2 mt-1">' + btn('art-pptx', '⬇️ Download .pptx') + btn('art-copy', '📋 Outline copy') + '</div></div>';
+    }
+    if (a.type === 'img') {
+      const u = artMem[a.id];
+      if (!u) return '<p class="text-[11px] text-slate-500 mt-1">(Image page reload ke baad memory se hat gayi — dobara banwa lo.)</p>';
+      return '<div class="art-img mt-2"><img src="' + esc(u) + '" alt="' + esc(a.prompt) + '" style="max-width:100%;max-height:420px;border-radius:12px;display:block;box-shadow:0 2px 10px rgba(0,0,0,.18)"><div class="flex flex-wrap gap-2 mt-2">' + btn('art-img-dl', '⬇️ Download') + '</div></div>';
+    }
+    if (a.type === 'html' && a.html) {
+      return '<div class="art-canvas mt-2"><iframe class="canvas-frame" title="' + esc(a.title || 'Canvas') + '" sandbox="allow-scripts" referrerpolicy="no-referrer" loading="lazy" srcdoc="' + esc(frameDoc(a.html)) + '" style="width:100%;height:380px;border:1px solid rgba(15,35,75,.15);border-radius:12px;background:#fff;display:block"></iframe>' +
+        '<div class="flex flex-wrap gap-2 mt-2">' + btn('art-full', '⛶ Open full screen') + btn('art-html-dl', '⬇️ Download .html') + btn('art-copy', '📋 Copy code') + '</div></div>';
+    }
+    return '';
+  }
+  function openCanvasFull(a) {
+    const old = $('canvas-full'); if (old) old.remove();
+    const o = document.createElement('div'); o.id = 'canvas-full';
+    o.setAttribute('style', 'position:fixed;inset:0;z-index:9999;background:#0b1220;display:flex;flex-direction:column');
+    o.innerHTML = '<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;color:#fff;font:600 13px system-ui,sans-serif"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🖥️ ' + esc(a.title || 'Canvas') + '</span><button type="button" data-x="close" style="background:#fff;color:#0b1220;border-radius:10px;padding:6px 12px;font-weight:800">✕ Close</button></div>' +
+      '<iframe sandbox="allow-scripts" referrerpolicy="no-referrer" title="' + esc(a.title || 'Canvas') + '" style="flex:1;width:100%;border:0;background:#fff"></iframe>';
+    o.querySelector('iframe').srcdoc = frameDoc(a.html);
+    const close = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); o.remove(); document.removeEventListener('keydown', onKey); };
+    const onKey = ev => { if (ev.key === 'Escape') close(); };
+    o.querySelector('[data-x="close"]').addEventListener('click', close);
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(o);
+    if (o.requestFullscreen) o.requestFullscreen().catch(() => {});
+  }
+  const deckOutline = d => '# ' + d.title + (d.subtitle ? '\n' + d.subtitle : '') + '\n\n' + d.slides.map((s, k) => '## ' + (k + 1) + '. ' + s.title + '\n' + s.bullets.map(b => '- ' + b).join('\n')).join('\n\n');
+  function copyText(t, ok) { if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast(ok || 'Copied'), () => toast('Copy nahi hua')); else toast('Copy nahi hua'); }
+  const STUDIO_ACT = {
+    'chat-studio': el => { const s = STUDIO.find(x => x.v === el.dataset.v); const ta = $('chat-in'); if (!s || !ta) return; ta.value = s.fill; ta.focus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { /* ignore */ } },
+    'art-pptx': el => { const m = chat[Number(el.dataset.i)]; if (m && m.art && m.art.deck) downloadPpt(m.art.deck); },
+    'art-img-dl': el => {
+      const m = chat[Number(el.dataset.i)]; const u = m && m.art && artMem[m.art.id]; if (!u) return toast('Image memory me nahi hai');
+      fetch(u).then(r => r.blob()).then(b => saveBlob(b, 'defense-tracker-' + fileSafe(m.art.prompt).slice(0, 40) + '.' + ((m.art.mime || '').split('/')[1] || 'png').replace('jpeg', 'jpg')));
+    },
+    'art-html-dl': el => { const m = chat[Number(el.dataset.i)]; if (m && m.art && m.art.html) saveBlob(new Blob([m.art.html], {type: 'text/html'}), fileSafe(m.art.title) + '.html'); },
+    'art-copy': el => { const m = chat[Number(el.dataset.i)]; if (!m || !m.art) return; copyText(m.art.type === 'ppt' ? deckOutline(m.art.deck) : m.art.html, m.art.type === 'ppt' ? 'Outline copied' : 'HTML code copied'); },
+    'art-full': el => { const m = chat[Number(el.dataset.i)]; if (m && m.art && m.art.html) openCanvasFull(m.art); }
+  };
 
   // ---- About
   function pageAbout() {
@@ -890,6 +1156,7 @@
     'chat-pdf': el => { const m = chat[Number(el.dataset.i)]; if (m) printNotes(m.text); },
     'chat-copy': el => { const m = chat[Number(el.dataset.i)]; if (m && navigator.clipboard) navigator.clipboard.writeText(m.text).then(() => toast('Copied'), () => toast('Copy nahi hua')); }
   };
+  Object.assign(ACT, STUDIO_ACT);
   document.addEventListener('click', ev => {
     const el = ev.target.closest('[data-act]');
     if (!el || !$('page-root').contains(el)) return;
