@@ -646,7 +646,7 @@
       toggleRow('notif:announcements', 'Important announcements', '', s.notif.announcements) + toggleRow('notif:study', 'Study reminders (check-in, exam date)', '', s.notif.study) +
       toggleRow('browserAlerts', 'Phone alerts (browser notification)', perm === 'denied' ? 'Browser ne permission block ki hai — site settings me allow karo.' : perm === 'unsupported' ? 'Ye browser support nahi karta.' : 'App kholne par naye updates ka alert', s.browserAlerts && perm === 'granted') + '</section>' +
       '<section class="card p-4 mb-4">' + head('🤖', 'Gemini AI', 'Apni free Gemini API key yahan daalo. Key sirf is browser (localStorage) me rehti hai, backup file me nahi jaati.') +
-      '<div class="flex gap-2 flex-wrap"><input id="gem-key" type="password" autocomplete="off" class="inp flex-1" placeholder="' + (key ? 'Key saved ••••' + esc(key.slice(-4)) : 'AIza…') + '"><button data-act="gem-save" class="btn-navy rounded-xl px-4 py-2 text-xs font-bold">Save</button></div>' +
+      '<div class="flex gap-2 flex-wrap"><input id="gem-key" type="password" autocomplete="off" class="inp flex-1" placeholder="' + (key ? 'Key saved ••••' + esc(key.slice(-4)) : 'AIza… ya AQ.…') + '"><button data-act="gem-save" class="btn-navy rounded-xl px-4 py-2 text-xs font-bold">Save</button></div>' +
       '<div class="flex gap-2 mt-2 flex-wrap items-center"><button data-act="gem-test" class="resource-btn"' + (key ? '' : ' disabled') + '>Test key</button><button data-act="gem-clear" class="resource-btn danger"' + (key ? '' : ' disabled') + '>Remove key</button>' +
       '<select data-chg="gem-model" class="inp" style="max-width:200px">' + ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-pro-latest'].map(m => '<option ' + (s.geminiModel === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
       '<p id="gem-status" class="text-xs mt-2 ' + (key ? 'text-green-700' : 'text-slate-500') + '">' + (key ? '✓ Key saved (••••' + esc(key.slice(-4)) + ')' : 'Key nahi hai. Free key: ') + (key ? '' : link('https://aistudio.google.com/apikey', 'aistudio.google.com/apikey')) + '</p></section>' +
@@ -1146,9 +1146,9 @@
     'notif-restore': () => { X.notifCleared = {}; saveX(); render(true); },
     'theme': el => { X.settings.theme = el.dataset.v; saveX(); applyTheme(); render(true); toast('🎨 ' + (THEMES.find(t => t.id === el.dataset.v) || {}).name); },
     'gem-save': () => {
-      const v = $('gem-key').value.trim();
+      const v = $('gem-key').value.replace(/\s+/g, '').replace(/^["']|["']$/g, '');
       if (!v) return toast('Key paste karo');
-      if (!/^[A-Za-z0-9_\-]{20,}$/.test(v)) return toast('Ye Gemini API key jaisi nahi lag rahi');
+      if (!/^[A-Za-z0-9_.\-]{20,}$/.test(v)) return toast('Ye Gemini API key jaisi nahi lag rahi');
       try { localStorage.setItem(GEMINI_KEY, v); } catch (e) { return toast('Save nahi hui'); }
       render(true); toast('✓ Gemini key saved'); testKey();
     },
