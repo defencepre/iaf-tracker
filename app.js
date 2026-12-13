@@ -766,7 +766,7 @@
       if (m) { out = out.replace(m[0], '').trim(); try { note = runAction(JSON.parse(m[1].trim())); } catch (e) { /* bad json */ } }
       chat.push({role: 'model', text: out + (note ? '\n\n' + note : '')});
     } catch (e) {
-      chat.push({role: 'model', text: '⚠️ Gemini error: ' + (e && e.message ? e.message : e) + '\n\nKey sahi hai? Settings me “Test key” dabao.', err: true});
+      chat.push({role: 'model', text: '⚠️ Gemini error: ' + (e && e.message ? e.message : e) + (/busy|high demand/i.test((e && e.message) || '') ? '' : '\n\nKey sahi hai? Settings me “Test key” dabao.'), err: true});
     } finally {
       chatBusy = false; saveChat();
       if (currentPage() === 'gemini') { render(true); scrollChat(); }
@@ -866,11 +866,21 @@
   const TEXT_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
   async function textCall(body) {
     const list = [textModel()].concat(TEXT_MODELS.filter(m => m !== textModel()));
-    let last;
+    let last, sawBusy = false;
+    const gone = e => e.status === 404 || e.gstatus === 'NOT_FOUND' || /no longer available|not found|not supported/i.test(e.message || '');
+    const busy = e => e.status === 503 || e.status === 500 || e.gstatus === 'UNAVAILABLE' || e.gstatus === 'INTERNAL' || /high demand|overloaded|try again later|unavailable/i.test(e.message || '');
     for (const m of list) {
-      try { const d = await gemCall(m, body); if (m !== X.settings.geminiModel) { X.settings.geminiModel = m; saveX(); } return d; }
-      catch (e) { last = e; if (!(e.status === 404 || e.gstatus === 'NOT_FOUND' || /no longer available|not found|not supported/i.test(e.message || ''))) throw e; }
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try { const d = await gemCall(m, body); if (m !== X.settings.geminiModel && !sawBusy) { X.settings.geminiModel = m; saveX(); } return d; }
+        catch (e) {
+          last = e;
+          if (gone(e)) break;                                          // model retired → next model, remember the working one
+          if (busy(e)) { sawBusy = true; if (attempt === 0) { await new Promise(r => setTimeout(r, 1500)); continue; } break; } // busy → retry once, then next model (not saved)
+          throw e;                                                     // key / quota / safety errors → show as is
+        }
+      }
     }
+    if (last && busy(last)) last.message = 'Gemini ke servers abhi bahut busy hain (high demand). 1-2 minute baad dobara bhejo.';
     throw last;
   }
 
