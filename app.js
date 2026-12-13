@@ -50,7 +50,7 @@
       notif: {recruitment: true, deadlines: true, study: true, announcements: true},
       browserAlerts: false,
       dashHidden: [],
-      geminiModel: 'gemini-2.5-flash'
+      geminiModel: 'gemini-3.5-flash'
     },
     examDates: {}, activity: [], notifRead: {}, notifCleared: {}, alerted: {},
     links: [], reminders: []
@@ -648,7 +648,7 @@
       '<section class="card p-4 mb-4">' + head('🤖', 'Gemini AI', 'Apni free Gemini API key yahan daalo. Key sirf is browser (localStorage) me rehti hai, backup file me nahi jaati.') +
       '<div class="flex gap-2 flex-wrap"><input id="gem-key" type="password" autocomplete="off" class="inp flex-1" placeholder="' + (key ? 'Key saved ••••' + esc(key.slice(-4)) : 'AIza…') + '"><button data-act="gem-save" class="btn-navy rounded-xl px-4 py-2 text-xs font-bold">Save</button></div>' +
       '<div class="flex gap-2 mt-2 flex-wrap items-center"><button data-act="gem-test" class="resource-btn"' + (key ? '' : ' disabled') + '>Test key</button><button data-act="gem-clear" class="resource-btn danger"' + (key ? '' : ' disabled') + '>Remove key</button>' +
-      '<select data-chg="gem-model" class="inp" style="max-width:200px">' + ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.5-pro'].map(m => '<option ' + (s.geminiModel === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
+      '<select data-chg="gem-model" class="inp" style="max-width:200px">' + ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-pro-latest'].map(m => '<option ' + (s.geminiModel === m ? 'selected' : '') + '>' + m + '</option>').join('') + '</select></div>' +
       '<p id="gem-status" class="text-xs mt-2 ' + (key ? 'text-green-700' : 'text-slate-500') + '">' + (key ? '✓ Key saved (••••' + esc(key.slice(-4)) + ')' : 'Key nahi hai. Free key: ') + (key ? '' : link('https://aistudio.google.com/apikey', 'aistudio.google.com/apikey')) + '</p></section>' +
       '<section class="card p-4 mb-4">' + head('💾', 'Data', 'Study data isi phone/browser me save hai.') +
       '<div class="flex gap-2"><button data-act="backup" class="flex-1 btn-navy py-2.5 rounded-lg text-sm font-semibold">⬇️ Backup</button><button data-act="restore" class="flex-1 bg-slate-100 text-slate-700 py-2.5 rounded-lg text-sm font-semibold">⬆️ Restore</button></div>' +
@@ -757,12 +757,7 @@
     chatBusy = true; render(true); scrollChat();
     try {
       const contents = chat.filter(m => !m.err).slice(-12).map(m => ({role: m.role === 'user' ? 'user' : 'model', parts: [{text: m.text}]}));
-      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(X.settings.geminiModel || 'gemini-2.5-flash') + ':generateContent?key=' + encodeURIComponent(key), {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({system_instruction: {parts: [{text: geminiContext()}]}, contents, generationConfig: {temperature: 0.7, maxOutputTokens: 8192}})
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || data.error) throw new Error((data.error && data.error.message) || ('HTTP ' + res.status));
+      const data = await textCall({system_instruction: {parts: [{text: geminiContext()}]}, contents, generationConfig: {temperature: 0.7, maxOutputTokens: 8192}});
       const cand = data.candidates && data.candidates[0];
       let out = cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts.map(p => p.text || '').join('').trim() : '';
       if (!out) throw new Error(cand && cand.finishReason ? 'Jawab block hua (' + cand.finishReason + ')' : 'Khali jawab aaya');
@@ -782,7 +777,7 @@
     const key = getKey(); const st = $('gem-status'); if (!key) return;
     if (st) { st.className = 'text-xs mt-2 text-slate-500'; st.textContent = 'Checking…'; }
     try {
-      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?key=' + encodeURIComponent(key));
+      const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models?pageSize=200&key=' + encodeURIComponent(key));
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error((d.error && d.error.message) || 'HTTP ' + r.status);
       if (st) { st.className = 'text-xs mt-2 text-green-700'; st.textContent = '✓ Key kaam kar rahi hai (••••' + key.slice(-4) + ')'; }
@@ -866,11 +861,22 @@
     if (/Failed to fetch|NetworkError|load failed/i.test(m)) return '📴 Network error — internet check karo aur dobara bhejo.\n\n*English:* Network error, please check your connection.';
     return '⚠️ Gemini error: ' + m;
   }
-  const textModel = () => X.settings.geminiModel || 'gemini-2.5-flash';
+  const textModel = () => X.settings.geminiModel || 'gemini-3.5-flash';
+  // v6.2: Google retires older models for new keys (e.g. gemini-2.5-flash → 404). Try the saved model, then newer ones, and remember the one that works.
+  const TEXT_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
+  async function textCall(body) {
+    const list = [textModel()].concat(TEXT_MODELS.filter(m => m !== textModel()));
+    let last;
+    for (const m of list) {
+      try { const d = await gemCall(m, body); if (m !== X.settings.geminiModel) { X.settings.geminiModel = m; saveX(); } return d; }
+      catch (e) { last = e; if (!(e.status === 404 || e.gstatus === 'NOT_FOUND' || /no longer available|not found|not supported/i.test(e.message || ''))) throw e; }
+    }
+    throw last;
+  }
 
   async function makePpt(q) {
     const c = themeColors();
-    const d = await gemCall(textModel(), {
+    const d = await textCall({
       contents: [{role: 'user', parts: [{text: 'Create a presentation for an Indian defence-exam aspirant (NDA/AFCAT/IAF/CDS/SSC) on this request: "' + q + '".\n' +
         'Return ONLY JSON, no markdown: {"title":"…","subtitle":"…","slides":[{"title":"…","bullets":["…"],"notes":"…"}]}.\n' +
         'Rules: 6 to 10 content slides (the title slide is separate), 3 to 6 short bullets each (max ~15 words), exam-focused facts, last slide = quick revision / key takeaways. ' +
@@ -968,7 +974,7 @@
   const frameDoc = h => /<head[^>]*>/i.test(h) ? h.replace(/<head[^>]*>/i, m => m + CANVAS_CSP) : CANVAS_CSP + h;
   async function makeCanvas(q) {
     const c = themeColors();
-    const d = await gemCall(textModel(), {
+    const d = await textCall({
       contents: [{role: 'user', parts: [{text: 'Build a single self-contained HTML page (one file: inline <style> and inline <script> only) for this request from an Indian defence-exam aspirant: "' + q + '".\n' +
         'It can be study notes, an interactive quiz with score, flashcards that flip, a timeline, or a diagram made with HTML/CSS/inline SVG — pick what fits.\n' +
         'Rules: NO external resources at all (no CDN, no fonts, no images from URLs, no fetch); do NOT use alert/confirm/prompt or localStorage; mobile-first, readable at 360px wide; ' +
