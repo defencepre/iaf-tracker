@@ -757,7 +757,7 @@
     chatBusy = true; render(true); scrollChat();
     try {
       const contents = chat.filter(m => !m.err).slice(-12).map(m => ({role: m.role === 'user' ? 'user' : 'model', parts: [{text: m.text}]}));
-      const data = await textCall({system_instruction: {parts: [{text: geminiContext()}]}, contents, generationConfig: {temperature: 0.7, maxOutputTokens: 8192}});
+      const data = await textCall({system_instruction: {parts: [{text: geminiContext()}]}, contents, generationConfig: {temperature: 0.7, maxOutputTokens: 8192}}, 40000);
       const cand = data.candidates && data.candidates[0];
       let out = cand && cand.content && Array.isArray(cand.content.parts) ? cand.content.parts.map(p => p.text || '').join('').trim() : '';
       if (!out) throw new Error(cand && cand.finishReason ? 'Jawab block hua (' + cand.finishReason + ')' : 'Khali jawab aaya');
@@ -819,8 +819,10 @@
     const tir = !X.settings.theme || X.settings.theme === 'tiranga';
     return {tiranga: tir, name: th.name, dark: g('--t-dark', '#09265C'), primary: g('--t-primary', tir ? '#13306B' : th.c1), accent: g('--t-accent', tir ? '#FF8A24' : th.c2), green: '#16852C', ink: '#17243B', paper: '#FFF8EB'};
   }
-  async function gemCall(model, body) {
-    const res = await fetch(GAPI + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(getKey()), {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  async function gemCall(model, body, ms) {
+    const ac = new AbortController(); const tm = setTimeout(() => ac.abort(), ms || 120000);
+    let res; try { res = await fetch(GAPI + encodeURIComponent(model) + ':generateContent?key=' + encodeURIComponent(getKey()), {signal: ac.signal, method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    } catch (err) { const e = new Error(err && err.name === 'AbortError' ? 'timeout (high demand)' : 'Network error: ' + (err && err.message || err)); e.status = 503; e.gstatus = 'UNAVAILABLE'; throw e; } finally { clearTimeout(tm); }
     const data = await res.json().catch(() => ({}));
     if (!res.ok || data.error) { const e = new Error((data.error && data.error.message) || ('HTTP ' + res.status)); e.status = res.status || (data.error && data.error.code) || 0; e.gstatus = (data.error && data.error.status) || ''; throw e; }
     return data;
@@ -864,20 +866,21 @@
   const textModel = () => X.settings.geminiModel || 'gemini-3.5-flash';
   // v6.2: Google retires older models for new keys (e.g. gemini-2.5-flash → 404). Try the saved model, then newer ones, and remember the one that works.
   const TEXT_MODELS = ['gemini-3.5-flash', 'gemini-3.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.5-flash'];
-  async function textCall(body) {
-    const list = [textModel()].concat(TEXT_MODELS.filter(m => m !== textModel()));
+  let busyUntil = {};   // model -> time; skip a busy model for 3 min this session
+  async function textCall(body, ms) {
+    const now = Date.now();
+    let list = [textModel()].concat(TEXT_MODELS.filter(m => m !== textModel()));
+    list = list.filter(m => !(busyUntil[m] > now)).concat(list.filter(m => busyUntil[m] > now));
     let last, sawBusy = false;
     const gone = e => e.status === 404 || e.gstatus === 'NOT_FOUND' || /no longer available|not found|not supported/i.test(e.message || '');
-    const busy = e => e.status === 503 || e.status === 500 || e.gstatus === 'UNAVAILABLE' || e.gstatus === 'INTERNAL' || /high demand|overloaded|try again later|unavailable/i.test(e.message || '');
+    const busy = e => e.status === 503 || e.status === 500 || e.status === 429 && /high demand|overloaded/i.test(e.message || '') || e.gstatus === 'UNAVAILABLE' || e.gstatus === 'INTERNAL' || /high demand|overloaded|try again later|unavailable|timeout/i.test(e.message || '');
     for (const m of list) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        try { const d = await gemCall(m, body); if (m !== X.settings.geminiModel && !sawBusy) { X.settings.geminiModel = m; saveX(); } return d; }
-        catch (e) {
-          last = e;
-          if (gone(e)) break;                                          // model retired → next model, remember the working one
-          if (busy(e)) { sawBusy = true; if (attempt === 0) { await new Promise(r => setTimeout(r, 1500)); continue; } break; } // busy → retry once, then next model (not saved)
-          throw e;                                                     // key / quota / safety errors → show as is
-        }
+      try { const d = await gemCall(m, body, ms); if (m !== X.settings.geminiModel && !sawBusy) { X.settings.geminiModel = m; saveX(); } return d; }
+      catch (e) {
+        last = e;
+        if (gone(e)) continue;                                   // model retired → next model, remember the working one
+        if (busy(e)) { sawBusy = true; busyUntil[m] = Date.now() + 180000; continue; } // busy/slow → next model right away
+        throw e;                                                 // key / quota / safety errors → show as is
       }
     }
     if (last && busy(last)) last.message = 'Gemini ke servers abhi bahut busy hain (high demand). 1-2 minute baad dobara bhejo.';
